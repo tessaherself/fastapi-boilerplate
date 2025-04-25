@@ -1,0 +1,37 @@
+
+services:
+  app:
+    image: ${AWS_ECR_REPO_URL}/${IMAGE_NAME}:${IMAGE_TAG}
+    container_name: app
+    restart: always
+    ports:
+      - "8000:8000"
+    environment:
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - DB_URI=${DB_URI}
+      - DB_PRIMARY_KEY=${DB_PRIMARY_KEY}
+      - DB_NAME=${DB_NAME}
+      - CURRENTENVIRONMENT=${CURRENTENVIRONMENT}
+    depends_on:
+      - redis  # Ensure Redis is up before backend
+
+  redis:
+    image: ${REDIS_IMAGE_NAME}:latest  # Using official Redis image
+    container_name: redis
+    restart: always
+    ports:
+      - "6379:6379"
+
+  watchtower:
+    image: taufiq14s/watchtower-ecr:latest
+    container_name: watchtower
+    environment:
+      - WATCHTOWER_CLEANUP=true       # Optionally remove old images after updating
+      - WATCHTOWER_POLL_INTERVAL=20   # Set how frequently it checks for updates (in seconds)
+      - AWS_REGION=${AWS_REGION}      # Set AWS region
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}  # Set AWS access key ID
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}  # Set AWS secret access key
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock  # Grant access to Docker socket
+      - ~/.aws:/root/.aws  # Grant access to AWS credentials
+    restart: always

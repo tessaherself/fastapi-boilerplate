@@ -1,0 +1,29 @@
+services:
+  # Backend service
+  app:
+    build:
+      context: .  # Path to fastapi directory in this simple case just '.'
+      dockerfile: Dockerfile  # Path to backend Dockerfile
+      platforms:
+        - linux/amd64
+    container_name: app
+    working_dir: /app
+    ports:
+      - "8000:8000"
+    environment:
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - DB_URI=${DB_URI}
+      - DB_PRIMARY_KEY=${DB_PRIMARY_KEY}
+      - DB_NAME=${DB_NAME}
+      - CURRENTENVIRONMENT=${CURRENTENVIRONMENT}
+    restart: always
+
+  redis:
+    image: redis:latest
+    restart: always
+    ports:
+      - "6379:6379"
+
+networks:
+  default:
+    driver: bridge

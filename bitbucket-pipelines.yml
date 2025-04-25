@@ -1,0 +1,57 @@
+image: python:3.11  # Use Python 3.11 as the base image
+
+options:
+  docker: true  # Enable Docker support
+  size: 2x
+
+definitions:
+  services:
+    docker:
+      memory: 7000
+
+pipelines:
+  branches:
+    master:
+      - parallel:
+        - step:
+            name: Build FastAPI
+            caches:
+              - docker
+            script:
+              # Debugging - verify environment variables
+              - echo $AWS_REGION
+              - echo $AWS_ECR_REPO_URL
+              - echo $IMAGE_NAME
+              - echo $IMAGE_TAG
+
+              - pip install docker
+              - docker --version  # Print Docker version for debugging
+              
+              - curl -L "https://github.com/docker/compose/releases/latest/download/docker-compose-$(uname -s)-$(uname -m)" -o /usr/local/bin/docker-compose
+              - chmod +x /usr/local/bin/docker-compose
+              - ln -s /usr/local/bin/docker-compose /usr/bin/docker-compose  # Ensure it's in PATH
+
+              - docker-compose version  # Print Docker Compose version for debugging
+              
+              # Log in to AWS ECR
+              - apt-get update && apt-get install -y awscli  # Ensure AWS CLI is available
+              - echo "Authenticating with AWS ECR..."
+              - aws ecr get-login-password --region $AWS_REGION | docker login --username AWS --password-stdin $AWS_ECR_REPO_URL
+
+              - export DOCKER_BUILDKIT=0
+
+              # Build the Docker image
+              - echo "Building Docker image..."
+              - docker-compose build app
+
+              # Available images
+              - docker images
+
+              # Tag the image
+              - echo "Tagging Docker image..."
+              - docker tag build-app:latest $AWS_ECR_REPO_URL/$IMAGE_NAME:latest
+
+              # Push the image to AWS ECR
+              - echo "Pushing Docker image to AWS ECR..."
+              - docker push $AWS_ECR_REPO_URL/$IMAGE_NAME:latest
+        

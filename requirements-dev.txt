@@ -1,0 +1,5 @@
+pre-commit
+
+## Instructions
+# run 'pre-commit install' to set up the git hook scripts
+# Done! Now pre-commit will run automatically on 'git commit' and we have uniform code!
