@@ -26,7 +26,7 @@ class CustomFormatter(logging.Formatter):
         metadata = {
             'timestamp': self.formatTime(record),
             'app_name': settings.PROJECT_NAME,
-            'environment': settings.ENVIRONMENT,
+            'environment': settings.CURRENT_ENVIRONMENT,
             'hostname': platform.node(),
             'level': record.levelname,
             'message': record.getMessage()

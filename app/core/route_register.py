@@ -11,11 +11,13 @@ from app.utils.logging_utils import CustomLogger
 
 logger = CustomLogger(__name__)
 
+BASE_PACKAGE = "app.api.v1"
+
 
 class RouterRegistry:
     """Automatically discovers and registers FastAPI routers from the API controllers directory."""
 
-    def __init__(self, app: FastAPI, base_package: str = "app.api.v1"):
+    def __init__(self, app: FastAPI, base_package: str = BASE_PACKAGE) -> None:
         self.api_prefix = base_package.strip("app").replace(".", "/")
         self.app = app
         self.base_package = base_package

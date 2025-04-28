@@ -24,7 +24,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator:
     # Startup
     try:
         logger.info(
-            f"Starting {settings.PROJECT_NAME} in {settings.ENVIRONMENT} environment"
+            f"Starting {settings.PROJECT_NAME} in {settings.CURRENT_ENVIRONMENT} environment"
         )
 
         # Initialize Sentry if configured
@@ -33,13 +33,13 @@ async def lifespan(app: FastAPI) -> AsyncGenerator:
                 dsn=settings.SENTRY_DSN,
                 traces_sample_rate=1.0,
                 profiles_sample_rate=1.0,
-                environment=settings.ENVIRONMENT,
+                environment=settings.CURRENT_ENVIRONMENT,
             )
             logger.info("Sentry initialized successfully")
 
         logger.info("Application startup complete")
 
-        if settings.ENVIRONMENT != "production":
+        if settings.CURRENT_ENVIRONMENT != "production":
             create_startup_message()
 
     except Exception as e:
@@ -93,16 +93,16 @@ def create_application() -> FastAPI:
     app = FastAPI(
         title=settings.PROJECT_NAME,
         lifespan=lifespan,
-        docs_url=None if settings.ENVIRONMENT != "local" else "/docs",
-        redoc_url=None if settings.ENVIRONMENT != "local" else "/redoc",
+        docs_url=None if settings.CURRENT_ENVIRONMENT != "local" else "/docs",
+        redoc_url=None if settings.CURRENT_ENVIRONMENT != "local" else "/redoc",
     )
 
     # Setup CORS
-    if settings.FRONTEND_URL:
+    if settings.ALLOWED_ORIGINS:
         try:
             app.add_middleware(
                 CORSMiddleware,
-                allow_origins=[settings.FRONTEND_URL],
+                allow_origins=settings.ALLOWED_ORIGINS,
                 allow_credentials=True,
                 allow_methods=["*"],
                 allow_headers=["*"],

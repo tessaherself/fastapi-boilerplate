@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from app.core.object_id import ObjectId
 from datetime import datetime, timezone
 

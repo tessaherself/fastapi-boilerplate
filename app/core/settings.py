@@ -1,5 +1,6 @@
 # app/core/settings.py
 from pydantic_settings import BaseSettings
+from pydantic import field_validator
 from typing import Optional, Dict, Any
 from enum import Enum
 
@@ -33,18 +34,27 @@ class Settings(BaseSettings):
     """
     CURRENT_ENVIRONMENT: EnvironmentType = EnvironmentType.LOCAL
 
-    # Authentication Settings
-    BASIC_AUTH_USERNAME: str = "germanedge"
-    """Username for basic authentication."""
+    # Zitadel OAuth Settings
+    """Zitadel domain URL without trailing slash"""
+    ZITADEL_DOMAIN: str
 
-    BASIC_AUTH_PASSWORD: str
-    """Password for basic authentication."""
+    """Client ID for Zitadel application"""
+    ZITADEL_CLIENT_ID: str
 
-    BASIC_AUTH_ADMIN_USERNAME: str = "germanedge"
-    """Username for basic authentication on admin endpoints."""
+    """Redirect URI for OAuth flow"""
+    OAUTH_REDIRECT_URI: str
 
-    BASIC_AUTH_ADMIN_PASSWORD: str
-    """Password for basic authentication on admin endpoints."""
+    """Admin role name in Zitadel"""
+    ADMIN_ROLE: str = "admin"
+
+    """Whether to verify JWT signature (should be True in production)"""
+    VERIFY_JWT_SIGNATURE: bool = True
+
+    """Whether to verify JWT audience (client_id)"""
+    VERIFY_JWT_AUDIENCE: bool = True
+
+    """List of allowed CORS origins"""
+    ALLOWED_ORIGINS: list[str] = []
 
     # Mongo DB
 
@@ -62,6 +72,11 @@ class Settings(BaseSettings):
 
     """MongoDB database name to use."""
     MONGO_DB_NAME: str
+
+    """If you want to use the MongoDB vector search feature"""
+    VECTOR_STORE_COLLECTION: str | None = None
+    ATLAS_VECTOR_SEARCH_INDEX_NAME: str | None = None
+    ATLAS_VECTOR_SEARCH_SCORE_FN: str | None = None
 
     # LLM (Language Model) Settings
     """AWS region for the Bedrock model."""
@@ -118,6 +133,34 @@ class Settings(BaseSettings):
             if self.DEBUG:
                 raise ValueError(
                     "Debug mode should not be enabled in production")
+
+    @field_validator("VERIFY_JWT_AUDIENCE", "VERIFY_JWT_SIGNATURE", "DEBUG", mode="before")
+    def validate_boolean(cls, value, info):
+        """Ensure boolean fields are validated with fallbacks."""
+        if isinstance(value, bool):
+            return value
+        if isinstance(value, str) and value.lower() in {"true", "1", "yes"}:
+            return True
+        if isinstance(value, str) and value.lower() in {"false", "0", "no"}:
+            return False
+
+        print(f"Invalid boolean value '{value}' for field '{info.field_name}'. Falling back to default.")
+        return False
+
+    @field_validator("PORT", mode="before")
+    def validate_integer(cls, value):
+        """Ensure integer fields fallback to defaults if invalid."""
+        try:
+            return int(value)
+        except (ValueError, TypeError):
+            return None
+
+    @field_validator("ALLOWED_ORIGINS", mode="before")
+    def validate_allowed_origins(cls, value):
+        """Ensure allowed origins are a list of strings."""
+        if isinstance(value, str):
+            return [origin.strip() for origin in value.split(",") if origin.strip()]
+        return value
 
 
 settings = Settings()

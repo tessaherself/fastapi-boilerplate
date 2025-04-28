@@ -6,6 +6,7 @@ from rich.table import Table
 from rich import box
 
 from app.core.settings import settings
+from app.core.route_register import BASE_PACKAGE
 
 console = Console()
 
@@ -28,15 +29,12 @@ def create_startup_message() -> None:
         table.add_row("─" * 15, "─" * 40)
 
     # Add environment information
-    table.add_row("Environment", settings.ENVIRONMENT)
-    table.add_row("API Version", settings.API_PREFIX)
-    table.add_row("Main API URL",
-                  f"{settings.BACKEND_URL}{settings.API_PREFIX}")
-
+    table.add_row("Environment", settings.CURRENT_ENVIRONMENT)
+    table.add_row("Main API URL", f"{settings.SELF_URL}/{BASE_PACKAGE.replace('.', '/')}")
     # Add documentation links for local environment
-    if settings.ENVIRONMENT == "local":
-        docs_url = f"{settings.BACKEND_URL}/docs"
-        redoc_url = f"{settings.BACKEND_URL}/redoc"
+    if settings.CURRENT_ENVIRONMENT == "local":
+        docs_url = f"{settings.SELF_URL}/docs"
+        redoc_url = f"{settings.SELF_URL}/redoc"
         table.add_row("API Docs", f"[link={docs_url}]{docs_url}[/link]")
         table.add_row("ReDoc", f"[link={redoc_url}]{redoc_url}[/link]")
 
@@ -45,11 +43,13 @@ def create_startup_message() -> None:
 
     add_separator()
 
-    # Log what Vector Search Index is being used
-    table.add_row("Atlas Vector Search Index",
-                  settings.ATLAS_VECTOR_SEARCH_INDEX_NAME)
-    table.add_row("Atlas Vector Search Score Function",
-                  settings.ATLAS_VECTOR_SEARCH_SCORE_FN)
+    if settings.ATLAS_VECTOR_SEARCH_INDEX_NAME:
+        # Log what Vector Search Index is being used
+        table.add_row("Atlas Vector Search Index",
+                      settings.ATLAS_VECTOR_SEARCH_INDEX_NAME)
+    if settings.ATLAS_VECTOR_SEARCH_SCORE_FN:
+        table.add_row("Atlas Vector Search Score Function",
+                      settings.ATLAS_VECTOR_SEARCH_SCORE_FN)
 
     # Log what MongoDB collection is being used
     table.add_row("MongoDB Database", settings.MONGO_DB_NAME)
