@@ -22,4 +22,4 @@ EXPOSE $PORT
 RUN pip install gunicorn
 
 # Set the command to run the application
-CMD gunicorn -k uvicorn.workers.UvicornWorker --workers 2 --threads 1 -b 0.0.0.0:$PORT --timeout 3600 app.main:app
+CMD gunicorn -k uvicorn.workers.UvicornWorker --access-logfile - --workers 2 --threads 1 -b 0.0.0.0:$PORT --timeout 3600 app.main:app
