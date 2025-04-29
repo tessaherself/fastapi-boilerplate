@@ -14,15 +14,6 @@ services:
       - PORT=${PORT}
       - ZITADEL_DOMAIN=${ZITADEL_DOMAIN}
       - ZITADEL_CLIENT_ID=${ZITADEL_CLIENT_ID}
-    depends_on:
-      - redis  # Ensure Redis is up before backend
-
-  redis:
-    image: redis:latest  # Using official Redis image
-    container_name: redis
-    restart: always
-    ports:
-      - "6379:6379"
 
   # In this case already handled by another app on the same VM
 
