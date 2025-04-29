@@ -3,6 +3,7 @@
 ####################
 # This script will help you to ask an LLM some questions about your repo
 # It recursively traverses directories and adds all files to the output
+# Excludes .pyc files
 ####################
 
 # Output file
@@ -15,6 +16,10 @@ process_path() {
     local indent="$2"
     
     if [ -f "$path" ]; then
+        if [[ "$path" == *.pyc ]]; then
+            echo "${indent}Skipping .pyc file: $path"
+            return
+        fi
         echo "${indent}Adding file: $path"
         echo "##### FILE: $path #####" >> "$output_file"
         cat "$path" >> "$output_file"
