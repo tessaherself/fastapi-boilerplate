@@ -20,7 +20,7 @@ def create_startup_message() -> None:
     title.append(" is ready to roll!", style="bright_green")
 
     # Create main table
-    table = Table(box=box.ROUNDED, show_header=False, padding=(0, 1), width=130)
+    table = Table(box=box.ROUNDED, show_header=False, padding=(0, 1), width=170)
     table.add_column("Key", style="bright_yellow", width=15)
     table.add_column("Value", style="bright_white")
 
