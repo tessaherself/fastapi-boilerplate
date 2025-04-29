@@ -24,16 +24,18 @@ services:
     ports:
       - "6379:6379"
 
-  watchtower:
-    image: taufiq14s/watchtower-ecr:latest
-    container_name: watchtower
-    environment:
-      - WATCHTOWER_CLEANUP=true       # Optionally remove old images after updating
-      - WATCHTOWER_POLL_INTERVAL=20   # Set how frequently it checks for updates (in seconds)
-      - AWS_REGION=${AWS_REGION}      # Set AWS region
-      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}  # Set AWS access key ID
-      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}  # Set AWS secret access key
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock  # Grant access to Docker socket
-      - ~/.aws:/root/.aws  # Grant access to AWS credentials
-    restart: always
+  # In this case already handled by another app on the same VM
+
+  # watchtower:
+  #   image: taufiq14s/watchtower-ecr:latest
+  #   container_name: watchtower
+  #   environment:
+  #     - WATCHTOWER_CLEANUP=true       # Optionally remove old images after updating
+  #     - WATCHTOWER_POLL_INTERVAL=20   # Set how frequently it checks for updates (in seconds)
+  #     - AWS_REGION=${AWS_REGION}      # Set AWS region
+  #     - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}  # Set AWS access key ID
+  #     - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}  # Set AWS secret access key
+  #   volumes:
+  #     - /var/run/docker.sock:/var/run/docker.sock  # Grant access to Docker socket
+  #     - ~/.aws:/root/.aws  # Grant access to AWS credentials
+  #   restart: always
