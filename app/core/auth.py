@@ -6,6 +6,8 @@ from fastapi.security import OAuth2AuthorizationCodeBearer
 from jose import jwt, JWTError, ExpiredSignatureError
 from app.core.settings import settings
 from app.utils.logging_utils import CustomLogger
+from datetime import datetime
+
 
 logger = CustomLogger(__name__)
 
@@ -25,17 +27,15 @@ oauth2_scheme = OAuth2AuthorizationCodeBearer(
 
 class UserInfo(BaseModel):
     """User information model from Zitadel claims"""
-    sub: str = Field(..., description="Subject identifier")
+    sub: str = Field(..., description="Subject identifier - user id")
     email: str = Field(..., description="User email")
-    name: Optional[str] = None
-    given_name: Optional[str] = None
-    family_name: Optional[str] = None
-    preferred_username: Optional[str] = None
-    roles: list[str] = Field(default_factory=list, description="User roles")
-
-    # Additional claims
-    exp: Optional[int] = None
-    iss: Optional[str] = None
+    email_verified: bool = Field(..., description="Email verification status")
+    family_name: Optional[str] = Field(None, description="User's family name")
+    given_name: Optional[str] = Field(None, description="User's given name")
+    locale: Optional[str] = Field(None, description="User's locale")
+    name: Optional[str] = Field(None, description="User's full name")
+    updated_at: Optional[datetime] = Field(None, description="Last update timestamp")
+    roles: dict = Field({}, description="User roles on project", alias="urn:zitadel:iam:org:project:roles")
 
     @property
     def is_admin(self) -> bool:
@@ -95,21 +95,24 @@ async def get_current_user(request: Request) -> UserInfo:
     token = extract_token_from_request(request)
     logger.debug(f"Token received: {token}")
     """Get current user from token"""
-    payload = await validate_token(token)
+    await validate_token(token)
+
+    # call the userinfo endpoint to get user information
+
+    async with httpx.AsyncClient() as client:
+        response = await client.get(
+            f"{settings.ZITADEL_DOMAIN}/oidc/v1/userinfo",
+            headers={"Authorization": f"Bearer {token}"}
+        )
+        response.raise_for_status()
+
+    payload = response.json()
+
+    print(f"Payload: {payload}")
 
     # Extract user information from token claims
     try:
-        user_info = UserInfo(
-            sub=payload.get("sub"),
-            email=payload.get("email", ""),
-            name=payload.get("name"),
-            given_name=payload.get("given_name"),
-            family_name=payload.get("family_name"),
-            preferred_username=payload.get("preferred_username"),
-            roles=payload.get("roles", []),
-            exp=payload.get("exp"),
-            iss=payload.get("iss")
-        )
+        user_info = UserInfo(**payload)
         return user_info
 
     except Exception as e:
