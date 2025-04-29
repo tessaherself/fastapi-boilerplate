@@ -19,7 +19,7 @@ COPY ./ .
 # Expose the port on which the application will run
 EXPOSE $PORT
 
-RUN pip install gunicorn gevent
+RUN pip install gunicorn
 
 # Set the command to run the application
-CMD ["gunicorn", "-k", "gevent", "--workers", "9", "--threads", "1","-b", "0.0.0.0:$PORT", "--timeout", "3600", "app:app"]
+CMD gunicorn -k uvicorn.workers.UvicornWorker --workers 2 --threads 1 -b 0.0.0.0:$PORT --timeout 3600 app.main:app

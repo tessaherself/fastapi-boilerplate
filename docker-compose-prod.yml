@@ -7,12 +7,13 @@ services:
     ports:
       - - "${PORT}:${PORT}"
     environment:
-      - OPENAI_API_KEY=${OPENAI_API_KEY}
-      - DB_URI=${DB_URI}
-      - DB_PRIMARY_KEY=${DB_PRIMARY_KEY}
-      - DB_NAME=${DB_NAME}
+      - SELF_URL=${SELF_URL}
+      - MONGO_CONNECTION_STRING=${MONGO_CONNECTION_STRING}
+      - MONGO_DB_NAME=${MONGO_DB_NAME}
       - CURRENTENVIRONMENT=${CURRENTENVIRONMENT}
       - PORT=${PORT}
+      - ZITADEL_DOMAIN=${ZITADEL_DOMAIN}
+      - ZITADEL_CLIENT_ID=${ZITADEL_CLIENT_ID}
     depends_on:
       - redis  # Ensure Redis is up before backend
 

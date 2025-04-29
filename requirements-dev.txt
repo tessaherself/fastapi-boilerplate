@@ -1,4 +1,3 @@
-uvicorn
 pre-commit
 ## Instructions
 # run 'pre-commit install' to set up the git hook scripts
