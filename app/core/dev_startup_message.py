@@ -20,7 +20,7 @@ def create_startup_message() -> None:
     title.append(" is ready to roll!", style="bright_green")
 
     # Create main table
-    table = Table(box=box.ROUNDED, show_header=False, padding=(0, 1), width=130)
+    table = Table(box=box.ROUNDED, show_header=False, padding=(0, 1), width=170)
     table.add_column("Key", style="bright_yellow", width=15)
     table.add_column("Value", style="bright_white")
 
@@ -57,8 +57,6 @@ def create_startup_message() -> None:
     # Add system information
     table.add_row("Platform", platform.platform())
     table.add_row("Python Version", platform.python_version())
-    if getattr(settings, 'VERSION', None):
-        table.add_row("App Version", settings.VERSION)
 
     # Create the panel with all information
     panel = Panel(
