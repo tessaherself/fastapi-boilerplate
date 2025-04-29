@@ -5,13 +5,14 @@ services:
     container_name: app
     restart: always
     ports:
-      - "8000:8000"
+      - - "${PORT}:${PORT}"
     environment:
       - OPENAI_API_KEY=${OPENAI_API_KEY}
       - DB_URI=${DB_URI}
       - DB_PRIMARY_KEY=${DB_PRIMARY_KEY}
       - DB_NAME=${DB_NAME}
       - CURRENTENVIRONMENT=${CURRENTENVIRONMENT}
+      - PORT=${PORT}
     depends_on:
       - redis  # Ensure Redis is up before backend
 
