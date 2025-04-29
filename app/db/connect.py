@@ -8,6 +8,10 @@ from urllib.parse import urlparse
 logger = CustomLogger(__name__)
 
 
+BRAND_COLLECTION = "brands"
+SITE_COLLECTION = "sites"
+
+
 class MongoDBConnection:
     _instance = None
     _lock = Lock()
@@ -46,7 +50,7 @@ class MongoDBConnection:
                 "serverSelectionTimeoutMS": 5000,
                 "retryWrites": True,
             }
-
+            logger.info(f"Connecting to MongoDB with string: {connection_string}")
             self._client = MongoClient(
                 connection_string,
                 **client_options

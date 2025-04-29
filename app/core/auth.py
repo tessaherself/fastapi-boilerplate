@@ -108,8 +108,6 @@ async def get_current_user(request: Request) -> UserInfo:
 
     payload = response.json()
 
-    print(f"Payload: {payload}")
-
     # Extract user information from token claims
     try:
         user_info = UserInfo(**payload)

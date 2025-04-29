@@ -84,6 +84,8 @@ class BaseRepository(Generic[T]):
             model.updated_at = model.created_at
 
         mongo_dict = model.to_mongo_dict() if hasattr(model, "to_mongo_dict") else model.model_dump(by_alias=True)
+        if "_id" in mongo_dict and mongo_dict["_id"] is None:
+            mongo_dict.pop("_id")
 
         result = self.collection.insert_one(mongo_dict)
         model.id = result.inserted_id

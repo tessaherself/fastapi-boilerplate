@@ -42,7 +42,7 @@ class Settings(BaseSettings):
     ZITADEL_CLIENT_ID: str
 
     """Admin role name in Zitadel"""
-    ADMIN_ROLE: str = "admin"
+    ADMIN_ROLE: str = "global_admin"
 
     """Whether to verify JWT signature (should be True in production)"""
     VERIFY_JWT_SIGNATURE: bool = True
