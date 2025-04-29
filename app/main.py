@@ -83,7 +83,10 @@ def create_custom_openapi(app: FastAPI):
         openapi_schema = get_openapi(
             title=settings.PROJECT_NAME,
             version=getattr(settings, "VERSION", "1.0.0"),
-            description=f"{settings.PROJECT_NAME} API with OAuth2 PKCE authentication",
+            description=(
+                f"{settings.PROJECT_NAME} is an AI-powered FastAPI application that analyzes and maps " +
+                "relationships between all subsites of a customer domain."
+            ),
             routes=app.routes,
         )
 
