@@ -42,7 +42,7 @@ class Settings(BaseSettings):
     ZITADEL_CLIENT_ID: str
 
     """Redirect URI for OAuth flow"""
-    OAUTH_REDIRECT_URI: str
+    OAUTH_REDIRECT_PATH: str
 
     """Admin role name in Zitadel"""
     ADMIN_ROLE: str = "admin"

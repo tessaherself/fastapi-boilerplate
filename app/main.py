@@ -1,17 +1,29 @@
 # app/main.py
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.openapi.utils import get_openapi
+from fastapi.openapi.docs import get_swagger_ui_html, get_swagger_ui_oauth2_redirect_html
 from contextlib import asynccontextmanager
-from app.utils.logging_utils import CustomLogger
-from app.utils.logging_utils import setup_logging
+from app.utils.logging_utils import CustomLogger, setup_logging
 import os
 from typing import AsyncGenerator
 import sentry_sdk
-# from app.db.connect import MongoDBConnection
 
 from app.core.settings import settings
 from app.core.route_register import RouterRegistry
 from app.core.dev_startup_message import create_startup_message
+
+# Define OAuth2 scopes and configuration centrally
+OAUTH2_SCOPES = {
+    "openid": "OpenID Connect",
+    "profile": "User profile information",
+    "email": "User email address",
+    "offline_access": "Offline access (refresh token)"
+}
+
+# OAuth2 configuration variables
+OAUTH2_AUTH_URL = f"{settings.ZITADEL_DOMAIN}/oauth/v2/authorize"
+OAUTH2_TOKEN_URL = f"{settings.ZITADEL_DOMAIN}/oauth/v2/token"
 
 
 @asynccontextmanager
@@ -37,34 +49,13 @@ async def lifespan(app: FastAPI) -> AsyncGenerator:
             )
             logger.info("Sentry initialized successfully")
 
-        logger.info("Application startup complete")
-
         if settings.CURRENT_ENVIRONMENT != "production":
             create_startup_message()
 
+        logger.info("Application startup complete")
     except Exception as e:
         logger.error(f"Startup failed: {str(e)}")
         raise e
-
-    # if embeddings collection does not exist, create it
-
-    # Here an Example from an AI Project
-
-    #    db = MongoDBConnection().get_database()
-    #
-    #    if VECTOR_STORE_COLLECTION not in db.list_collection_names():
-    #        db.create_collection(VECTOR_STORE_COLLECTION)
-    #        logger.info(f"Created collection {VECTOR_STORE_COLLECTION}")
-    #    else:
-    #        logger.info(f"Verified collection {VECTOR_STORE_COLLECTION} exists")
-    #    if FILE_COLLECTION not in db.list_collection_names():
-    #        db.create_collection(FILE_COLLECTION)
-    #        logger.info(f"Created collection {FILE_COLLECTION}")
-    #    else:
-    #        logger.info(f"Verified collection {FILE_COLLECTION} exists")
-    #
-    #    embeddings_collection = db[VECTOR_STORE_COLLECTION]
-    #    create_vector_search_index_if_not_exists(embeddings_collection, ATLAS_VECTOR_SEARCH_INDEX_NAME)
 
     yield  # Application runs here
 
@@ -78,26 +69,109 @@ async def lifespan(app: FastAPI) -> AsyncGenerator:
         raise e
 
 
+def create_custom_openapi(app: FastAPI):
+    """Generate custom OpenAPI schema with OAuth2 security configuration.
+
+    This function configures the OpenAPI schema to use a fixed client ID with PKCE flow.
+    """
+    def custom_openapi():
+        logger = CustomLogger("OpenAPI")
+
+        if app.openapi_schema:
+            return app.openapi_schema
+
+        openapi_schema = get_openapi(
+            title=settings.PROJECT_NAME,
+            version=getattr(settings, "VERSION", "1.0.0"),
+            description=f"{settings.PROJECT_NAME} API with OAuth2 PKCE authentication",
+            routes=app.routes,
+        )
+
+        # Configure OAuth2 security scheme with PKCE
+        openapi_schema["components"] = openapi_schema.get("components", {})
+        openapi_schema["components"]["securitySchemes"] = {
+            "oauth2": {
+                "type": "oauth2",
+                "flows": {
+                    "authorizationCode": {
+                        "authorizationUrl": OAUTH2_AUTH_URL,
+                        "tokenUrl": OAUTH2_TOKEN_URL,
+                        "scopes": OAUTH2_SCOPES
+                    }
+                }
+            }
+        }
+
+        # Apply security globally to all endpoints
+        openapi_schema["security"] = [{"oauth2": list(OAUTH2_SCOPES.keys())}]
+
+        app.openapi_schema = openapi_schema
+        logger.info("Custom OpenAPI schema with OAuth2 PKCE configured")
+        return app.openapi_schema
+
+    return custom_openapi
+
+
+def setup_swagger_ui(app: FastAPI):
+    """Configure custom Swagger UI with OAuth2 PKCE and fixed client ID.
+
+    This function overrides default Swagger UI endpoints to use a fixed client ID
+    and enforce PKCE flow without client secret.
+    """
+    redirect_path = "/docs/oauth2-redirect"
+
+    # Override the default docs endpoint
+    @app.get("/docs", include_in_schema=False)
+    async def custom_swagger_ui_html():
+        return get_swagger_ui_html(
+            openapi_url=app.openapi_url,
+            title=f"{app.title} - Swagger UI",
+            oauth2_redirect_url=redirect_path,
+            init_oauth={
+                "clientId": settings.ZITADEL_CLIENT_ID,  # Fixed client ID
+                "usePkceWithAuthorizationCodeGrant": True,  # Enforce PKCE
+                "scopes": " ".join(OAUTH2_SCOPES.keys()),
+                "useBasicAuthenticationWithAccessCodeGrant": False  # Don't use client secret
+            },
+            swagger_ui_parameters={
+                "docExpansion": "none",  # Collapse all sections by default
+                "withCredentials": True,
+                "persistAuthorization": True,
+            },
+        )
+
+    @app.get(redirect_path, include_in_schema=False)
+    async def swagger_ui_redirect():
+        return get_swagger_ui_oauth2_redirect_html()
+
+
 def create_application() -> FastAPI:
     """Create and configure the FastAPI application."""
     # Setup logging first
     setup_logging()
     logger = CustomLogger("FastAPI")
     logger.info("Starting application")
+
     if os.path.exists(".env"):
         logger.info(f".env file found; {sum(1 for _ in open('.env'))} lines")
     else:
-        logger.error(".env file not found in current directory")
+        logger.warning(".env file not found in current directory")
 
-    # Create FastAPI instance
+    # Create FastAPI instance with custom documentation URLs
     app = FastAPI(
         title=settings.PROJECT_NAME,
         lifespan=lifespan,
-        docs_url=None if settings.CURRENT_ENVIRONMENT != "local" else "/docs",
+        docs_url=None,  # Disable default docs to use our custom implementation
         redoc_url=None if settings.CURRENT_ENVIRONMENT != "local" else "/redoc",
     )
 
-    # Setup CORS
+    # Configure custom OpenAPI schema
+    app.openapi = create_custom_openapi(app)
+
+    # Setup custom Swagger UI with OAuth2 PKCE
+    setup_swagger_ui(app)
+
+    # Configure CORS
     if settings.ALLOWED_ORIGINS:
         try:
             app.add_middleware(
@@ -107,7 +181,7 @@ def create_application() -> FastAPI:
                 allow_methods=["*"],
                 allow_headers=["*"],
             )
-            logger.info("CORS middleware configured")
+            logger.info(f"CORS middleware configured with origins: {settings.ALLOWED_ORIGINS}")
         except Exception as e:
             logger.error(f"Failed to configure CORS: {str(e)}")
             raise e
@@ -116,7 +190,6 @@ def create_application() -> FastAPI:
     try:
         registry = RouterRegistry(app)
         registry.setup()
-
         logger.info("Route registry setup complete")
     except Exception as e:
         logger.error(f"Failed to setup route registry: {str(e)}")

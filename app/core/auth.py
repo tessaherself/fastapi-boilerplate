@@ -1,9 +1,9 @@
+import httpx
+from typing import Optional, Any
+from fastapi import HTTPException, status, Request
 from pydantic import BaseModel, Field
-from fastapi import Depends, HTTPException, status, Request
 from fastapi.security import OAuth2AuthorizationCodeBearer
-from typing import Optional, Dict, Any, List
-import jwt
-from datetime import datetime
+from jose import jwt, JWTError, ExpiredSignatureError
 from app.core.settings import settings
 from app.utils.logging_utils import CustomLogger
 
@@ -13,6 +13,7 @@ logger = CustomLogger(__name__)
 oauth2_scheme = OAuth2AuthorizationCodeBearer(
     authorizationUrl=f"{settings.ZITADEL_DOMAIN}/oauth/v2/authorize",
     tokenUrl=f"{settings.ZITADEL_DOMAIN}/oauth/v2/token",
+    refreshUrl=f"{settings.ZITADEL_DOMAIN}/oauth/v2/token",
     scopes={
         "openid": "OpenID Connect",
         "profile": "User profile information",
@@ -30,7 +31,7 @@ class UserInfo(BaseModel):
     given_name: Optional[str] = None
     family_name: Optional[str] = None
     preferred_username: Optional[str] = None
-    roles: List[str] = Field(default_factory=list, description="User roles")
+    roles: list[str] = Field(default_factory=list, description="User roles")
 
     # Additional claims
     exp: Optional[int] = None
@@ -42,7 +43,7 @@ class UserInfo(BaseModel):
         return "admin" in self.roles or settings.ADMIN_ROLE in self.roles
 
 
-def validate_token(token: str) -> Dict[str, Any]:
+async def validate_token(token: str) -> dict[str, Any]:
     """Validate JWT token from Zitadel"""
     try:
         # For production, implement proper JWT validation with JWKS
@@ -52,10 +53,13 @@ def validate_token(token: str) -> Dict[str, Any]:
             "verify_aud": settings.VERIFY_JWT_AUDIENCE,
             "verify_exp": True
         }
-
+        unverified_header = jwt.get_unverified_header(token)
+        jwks = await get_jwks()
+        rsa_key = find_rsa_key(jwks, unverified_header)
         # In production, fetch public key from Zitadel's JWKS endpoint
         payload = jwt.decode(
-            token,
+            token=token,
+            key=rsa_key,
             options=options,
             audience=settings.ZITADEL_CLIENT_ID if settings.VERIFY_JWT_AUDIENCE else None,
             algorithms=["RS256"]
@@ -64,18 +68,18 @@ def validate_token(token: str) -> Dict[str, Any]:
         logger.debug(f"Token validated successfully: {payload.get('sub')}")
         return payload
 
-    except jwt.ExpiredSignatureError:
+    except ExpiredSignatureError:
         logger.warning("Token has expired")
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Token has expired",
             headers={"WWW-Authenticate": "Bearer"},
         )
-    except jwt.InvalidTokenError as e:
-        logger.warning(f"Invalid token: {str(e)}")
+    except JWTError as e:
+        logger.error(f"JWT error validating token: {str(e)}")
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail=f"Invalid token: {str(e)}",
+            detail="Invalid token",
             headers={"WWW-Authenticate": "Bearer"},
         )
     except Exception as e:
@@ -87,9 +91,11 @@ def validate_token(token: str) -> Dict[str, Any]:
         )
 
 
-async def get_current_user(token: str = Depends(oauth2_scheme)) -> UserInfo:
+async def get_current_user(request: Request) -> UserInfo:
+    token = extract_token_from_request(request)
+    logger.debug(f"Token received: {token}")
     """Get current user from token"""
-    payload = validate_token(token)
+    payload = await validate_token(token)
 
     # Extract user information from token claims
     try:
@@ -115,22 +121,53 @@ async def get_current_user(token: str = Depends(oauth2_scheme)) -> UserInfo:
         )
 
 
-async def get_admin_user(user: UserInfo = Depends(get_current_user)) -> UserInfo:
-    """Check if user has admin role"""
-    if not user.is_admin:
-        logger.warning(f"User {user.email} attempted to access admin endpoint without admin role")
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Insufficient permissions"
-        )
-    return user
-
-# Function to extract token from request
-
-
 def extract_token_from_request(request: Request) -> Optional[str]:
     """Extract JWT token from Authorization header"""
     auth_header = request.headers.get("Authorization")
     if auth_header and auth_header.startswith("Bearer "):
         return auth_header.replace("Bearer ", "")
+    return None
+
+
+async def get_jwks() -> dict:
+    """
+    Fetch the JWKS (JSON Web Key Set) from the provided JWKS URI.
+    """
+    async with httpx.AsyncClient() as client:
+        response = await client.get(settings.ZITADEL_DOMAIN + "/oauth/v2/keys")
+        response.raise_for_status()  # Raises an error for HTTP errors
+        return response.json()
+
+
+def find_rsa_key(jwks: dict[str, Any], unverified_header: dict[str, Any]):
+    try:
+        if not jwks.get("keys"):
+            logger.error("JWKS does not contain 'keys' field or it is empty.")
+            return None
+
+        key_count = len(jwks["keys"])
+        available_kids = [key.get("kid") for key in jwks["keys"] if key.get("kid") is not None]
+        searched_kid = unverified_header.get("kid")
+
+        if not searched_kid:
+            logger.error("Unverified header does not contain 'kid'.")
+            return None
+
+        for key in jwks["keys"]:
+            if key.get("kid") == searched_kid:
+                return {
+                    "kty": key["kty"],
+                    "kid": key["kid"],
+                    "use": key["use"],
+                    "n": key["n"],
+                    "e": key["e"]
+                }
+
+        # If the function reaches this point, no matching key was found
+        logger.error(f"Failed to find matching RSA key in JWKS for 'kid': {searched_kid}. "
+                     "Your session might have expired."
+                     f"Checked {key_count} keys. Available 'kid's: {', '.join(available_kids)}")
+    except Exception as e:
+        logger.error(f"Unexpected error when finding RSA key in JWKS: {e}")
+
     return None
