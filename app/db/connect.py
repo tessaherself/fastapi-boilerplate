@@ -50,7 +50,7 @@ class MongoDBConnection:
                 "serverSelectionTimeoutMS": 5000,
                 "retryWrites": True,
             }
-            logger.info(f"Connecting to MongoDB with string: {connection_string}")
+
             self._client = MongoClient(
                 connection_string,
                 **client_options
