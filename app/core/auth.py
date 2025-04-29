@@ -25,17 +25,15 @@ oauth2_scheme = OAuth2AuthorizationCodeBearer(
 
 class UserInfo(BaseModel):
     """User information model from Zitadel claims"""
-    sub: str = Field(..., description="Subject identifier")
+    sub: str = Field(..., description="Subject identifier - user id")
     email: str = Field(..., description="User email")
-    name: Optional[str] = None
-    given_name: Optional[str] = None
-    family_name: Optional[str] = None
-    preferred_username: Optional[str] = None
-    roles: list[str] = Field(default_factory=list, description="User roles")
-
-    # Additional claims
-    exp: Optional[int] = None
-    iss: Optional[str] = None
+    email_verified: bool = Field(..., description="Email verification status")
+    family_name: Optional[str] = Field(None, description="User's family name")
+    given_name: Optional[str] = Field(None, description="User's given name")
+    locale: Optional[str] = Field(None, description="User's locale")
+    name: Optional[str] = Field(None, description="User's full name")
+    updated_at: Optional[int] = Field(None, description="Last update timestamp")
+    roles: list[dict] = Field([], description="User roles on project", alias="urn:zitadel:iam:org:project:roles")
 
     @property
     def is_admin(self) -> bool:
@@ -95,7 +93,20 @@ async def get_current_user(request: Request) -> UserInfo:
     token = extract_token_from_request(request)
     logger.debug(f"Token received: {token}")
     """Get current user from token"""
-    payload = await validate_token(token)
+    await validate_token(token)
+
+    # call the userinfo endpoint to get user information
+
+    async with httpx.AsyncClient() as client:
+        response = await client.get(
+            f"{settings.ZITADEL_DOMAIN}/oidc/v1/userinfo",
+            headers={"Authorization": f"Bearer {token}"}
+        )
+        response.raise_for_status()
+
+    payload = response.json()
+
+    print(f"Payload: {payload}")
 
     # Extract user information from token claims
     try:
