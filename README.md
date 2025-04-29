@@ -126,14 +126,14 @@ This boilerplate supports multiple deployment approaches:
 3.  **Deployment to VMs/Servers with Docker Compose & Watchtower:**
     * The `docker-compose-prod.yml` file is designed for this scenario.
     * **Prerequisites:** Docker and Docker Compose installed on the target server. AWS credentials configured for ECR access (e.g., via `~/.aws/credentials` which is volume-mounted to Watchtower, or using environment variables `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION` for Watchtower).
+    * **Sign In to AWS CLI** 
+        ```bash
+        aws configure
+        ```
     * **Setup:**
-        * Place the `docker-compose-prod.yml` file on the server.
         * Create a `.env` file on the server containing the *production* environment variables (DB connection strings, secrets, ECR repo details like `AWS_ECR_REPO_URL`, `IMAGE_NAME`, `IMAGE_TAG`). **Secure this file appropriately.**
-        * Run `docker-compose -f docker-compose-prod.yml up -d`.
-    * **How it works:**
-        * The `app` service pulls the specified image (`${AWS_ECR_REPO_URL}/${IMAGE_NAME}:${IMAGE_TAG}`) from ECR.
-        * The `watchtower` service monitors the same ECR image reference. When a new image is pushed to ECR with that tag (e.g., updating the `latest` tag), Watchtower automatically pulls the new image and restarts the `app` container.
-    * **Redis Service (Optional):** Similar to the local setup, the `redis` service in `docker-compose-prod.yml` is optional. Remove it from the file if your application doesn't require Redis in production. Ensure you also remove it from the `depends_on` list for the `app` service if you remove Redis.
+        * Run `aws ecr get-login-password --region $AWS_REGION | docker login --username AWS --password-stdin $AWS_ECR_REPO_URL` to authenticate Docker with ECR.
+        * Run `docker compose -f docker-compose-prod.yml up --build -d` to start the application.
 
 ## Development Tooling
 
