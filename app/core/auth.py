@@ -6,6 +6,8 @@ from fastapi.security import OAuth2AuthorizationCodeBearer
 from jose import jwt, JWTError, ExpiredSignatureError
 from app.core.settings import settings
 from app.utils.logging_utils import CustomLogger
+from datetime import datetime
+
 
 logger = CustomLogger(__name__)
 
@@ -32,8 +34,8 @@ class UserInfo(BaseModel):
     given_name: Optional[str] = Field(None, description="User's given name")
     locale: Optional[str] = Field(None, description="User's locale")
     name: Optional[str] = Field(None, description="User's full name")
-    updated_at: Optional[int] = Field(None, description="Last update timestamp")
-    roles: list[dict] = Field([], description="User roles on project", alias="urn:zitadel:iam:org:project:roles")
+    updated_at: Optional[datetime] = Field(None, description="Last update timestamp")
+    roles: dict = Field({}, description="User roles on project", alias="urn:zitadel:iam:org:project:roles")
 
     @property
     def is_admin(self) -> bool:
@@ -110,17 +112,7 @@ async def get_current_user(request: Request) -> UserInfo:
 
     # Extract user information from token claims
     try:
-        user_info = UserInfo(
-            sub=payload.get("sub"),
-            email=payload.get("email", ""),
-            name=payload.get("name"),
-            given_name=payload.get("given_name"),
-            family_name=payload.get("family_name"),
-            preferred_username=payload.get("preferred_username"),
-            roles=payload.get("roles", []),
-            exp=payload.get("exp"),
-            iss=payload.get("iss")
-        )
+        user_info = UserInfo(**payload)
         return user_info
 
     except Exception as e:
