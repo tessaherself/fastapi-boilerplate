@@ -25,7 +25,7 @@ class Settings(BaseSettings):
 
     # General Application Settings
     """Name of the project, used in documentation and logging."""
-    PROJECT_NAME: str = "[Project Name]"
+    PROJECT_NAME: str = "Verbaflow Nexa"
     SELF_URL: str
 
     """
