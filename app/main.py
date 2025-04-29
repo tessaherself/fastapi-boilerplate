@@ -49,8 +49,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator:
             )
             logger.info("Sentry initialized successfully")
 
-        if settings.CURRENT_ENVIRONMENT != "production":
-            create_startup_message()
+        create_startup_message()
 
         logger.info("Application startup complete")
     except Exception as e:
