@@ -1,5 +1,5 @@
 # app/api/v1/me.py
-from fastapi import APIRouter, Depends, Security
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 from typing import Optional
 from app.core.auth import UserInfo, get_current_user

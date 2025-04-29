@@ -11,7 +11,14 @@ definitions:
 
 pipelines:
   branches:
-    master:
+    default:
+      - step:
+          name: Lint code
+          script:
+            # Enforce style consistency across Python projects https://flake8.pycqa.org
+            - pip install flake8
+            - flake8 . --extend-exclude=.git,__pycache__,.venv,dist,build --show-source --statistics --max-line-length 120
+    master: # TODO: set to main, for boiler plate this should not run
       - parallel:
         - step:
             name: Build FastAPI
@@ -54,4 +61,10 @@ pipelines:
               # Push the image to AWS ECR
               - echo "Pushing Docker image to AWS ECR..."
               - docker push $AWS_ECR_REPO_URL/$IMAGE_NAME:latest
-        
+        - step:
+            name: Lint code
+            script:
+              # Enforce style consistency across Python projects https://flake8.pycqa.org
+              - pip install flake8
+              - flake8 . --extend-exclude=.git,__pycache__,.venv,dist,build --show-source --statistics --max-line-length 120
+      
