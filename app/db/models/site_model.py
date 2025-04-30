@@ -17,6 +17,13 @@ class SiteModel(BaseMongoModel):
         description="URL of the site",
         example="https://example.com",
     )
+
+    model: str = Field(
+        ...,
+        description="Model name",
+        example="embedding_model_v3",
+    )
+
     vector: list[float] = Field(
         ...,
         description="Embedded Vector representation of the site",
