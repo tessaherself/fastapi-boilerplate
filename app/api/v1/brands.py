@@ -5,7 +5,7 @@ from app.repositories.base_repository import BaseRepository
 from app.db.connect import MongoDBConnection, BRAND_COLLECTION
 from app.db.models.brand_model import BrandModel
 
-from app.utils.query_syntax import BaseQuery, common_query_params
+from app.utils.query_syntax import BaseQuery, common_query_params, BaseQueryResponse
 
 
 from app.core.auth import get_current_user
@@ -60,13 +60,7 @@ async def create_brand(
     return created_brand
 
 
-class BrandListResponse(BaseModel):
-
-    total: int = Field(
-        ...,
-        description="Total number of brands",
-        example=100,
-    )
+class BrandListQueryResponse(BaseQueryResponse):
     items: list[BrandModel] = Field(
         ...,
         description="List of brands",
@@ -80,11 +74,11 @@ class BrandListResponse(BaseModel):
     )
 
 
-@router.get("/list", response_model=BrandListResponse)
+@router.get("/list", response_model=BrandListQueryResponse)
 async def get_brands(
     _=Depends(get_current_user),
-    query: BaseQuery = Depends(common_query_params)
-) -> BrandListResponse:
+    query_params: BaseQuery = Depends(common_query_params)
+) -> BrandListQueryResponse:
     """
     Get a list of brands from the database.
     This endpoint accepts query parameters for pagination and filtering.
@@ -96,12 +90,12 @@ async def get_brands(
     """
 
     # Fetch the brands from the database
-    brands, total = brand_repository.query(query)
+    brands, total = brand_repository.query(query_params)
 
     # Create the response model
-    response = BrandListResponse(
+    return BrandListQueryResponse(
         total=total,
         items=brands,
+        skip=query_params.skip,
+        limit=query_params.limit
     )
-
-    return response

@@ -5,7 +5,7 @@ from typing import Union
 from app.repositories.base_repository import BaseRepository
 from app.db.connect import MongoDBConnection, SITE_COLLECTION
 from app.db.models.site_model import SiteModel
-from app.utils.query_syntax import BaseQuery, common_query_params
+from app.utils.query_syntax import BaseQuery, common_query_params, BaseQueryResponse
 
 from app.core.object_id import ObjectId
 from app.core.auth import get_current_user
@@ -80,27 +80,18 @@ async def create_site(
     return created_site
 
 
-class SiteListResponse(BaseModel):
-    """
-    Response model for listing sites.
-    This model is used to return a list of sites along with pagination information.
-    """
-    total: int = Field(
-        ...,
-        description="Total number of sites",
-        example=100,
-    )
-    sites: list[SiteModel] = Field(
+class SiteListQueryResponse(BaseQueryResponse):
+    items: list[SiteModel] = Field(
         ...,
         description="List of sites",
     )
 
 
-@router.get("/list", response_model=SiteListResponse)
+@router.get("/list", response_model=SiteListQueryResponse)
 async def list_sites(
     _=Depends(get_current_user),
-    query: BaseQuery = Depends(common_query_params),
-) -> SiteListResponse:
+    query_params: BaseQuery = Depends(common_query_params),
+) -> SiteListQueryResponse:
     """
     List all sites in the database.
     This endpoint returns a paginated list of sites.
@@ -109,8 +100,11 @@ async def list_sites(
     - **limit**: Number of items per page
     """
     # Fetch the sites from the database
-    sites = site_repository.list(query)
+    sites, total = site_repository.query(query_params)
 
-    total = len(sites)
-
-    return SiteListResponse(total=total, sites=sites)
+    return SiteListQueryResponse(
+        total=total,
+        limit=query_params.limit,
+        skip=query_params.skip,
+        items=sites,
+    )
