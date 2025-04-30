@@ -38,18 +38,8 @@ def create_startup_message() -> None:
         table.add_row("API Docs", f"[link={docs_url}]{docs_url}[/link]")
         table.add_row("ReDoc", f"[link={redoc_url}]{redoc_url}[/link]")
 
-    # Add separator before system info
+    # Add separator
     add_separator()
-
-    add_separator()
-
-    if settings.ATLAS_VECTOR_SEARCH_INDEX_NAME:
-        # Log what Vector Search Index is being used
-        table.add_row("Atlas Vector Search Index",
-                      settings.ATLAS_VECTOR_SEARCH_INDEX_NAME)
-    if settings.ATLAS_VECTOR_SEARCH_SCORE_FN:
-        table.add_row("Atlas Vector Search Score Function",
-                      settings.ATLAS_VECTOR_SEARCH_SCORE_FN)
 
     # Log what MongoDB collection is being used
     table.add_row("MongoDB Database", settings.MONGO_DB_NAME)

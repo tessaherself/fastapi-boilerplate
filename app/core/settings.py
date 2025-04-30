@@ -34,6 +34,10 @@ class Settings(BaseSettings):
     """
     CURRENT_ENVIRONMENT: EnvironmentType = EnvironmentType.LOCAL
 
+    # openAI Settings
+    """OpenAI API key for accessing OpenAI services."""
+    OPENAI_API_KEY: str
+
     # Zitadel OAuth Settings
     """Zitadel domain URL without trailing slash"""
     ZITADEL_DOMAIN: str
@@ -71,9 +75,7 @@ class Settings(BaseSettings):
     MONGO_DB_NAME: str
 
     """If you want to use the MongoDB vector search feature"""
-    VECTOR_STORE_COLLECTION: str | None = None
-    ATLAS_VECTOR_SEARCH_INDEX_NAME: str | None = None
-    ATLAS_VECTOR_SEARCH_SCORE_FN: str | None = None
+    EMBEDDING_DIMENSIONS: int = 1536
 
     # LLM (Language Model) Settings
     """AWS region for the Bedrock model."""

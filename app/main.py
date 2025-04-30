@@ -4,14 +4,23 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.openapi.utils import get_openapi
 from fastapi.openapi.docs import get_swagger_ui_html, get_swagger_ui_oauth2_redirect_html
 from contextlib import asynccontextmanager
-from app.utils.logging_utils import CustomLogger, setup_logging
+
 import os
 from typing import AsyncGenerator
 import sentry_sdk
 
 from app.core.settings import settings
 from app.core.route_register import RouterRegistry
+from app.utils.logging_utils import CustomLogger, setup_logging
 from app.core.dev_startup_message import create_startup_message
+from app.db.connect import (
+    MongoDBConnection,
+    SITE_COLLECTION,
+    VECTOR_INDEX_NAME,
+    VECTOR_SEARCH_FN
+)
+from app.db.create_index import create_vector_search_index_if_not_exists
+
 
 # Define OAuth2 scopes and configuration centrally
 OAUTH2_SCOPES = {
@@ -55,6 +64,14 @@ async def lifespan(app: FastAPI) -> AsyncGenerator:
     except Exception as e:
         logger.error(f"Startup failed: {str(e)}")
         raise e
+
+    db = MongoDBConnection().get_database()
+
+    create_vector_search_index_if_not_exists(
+        collection=db[SITE_COLLECTION],
+        index_name=VECTOR_INDEX_NAME,
+        similarity=VECTOR_SEARCH_FN
+    )
 
     yield  # Application runs here
 

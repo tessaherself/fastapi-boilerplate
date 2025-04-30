@@ -11,6 +11,9 @@ logger = CustomLogger(__name__)
 BRAND_COLLECTION = "brands"
 SITE_COLLECTION = "sites"
 
+VECTOR_INDEX_NAME = "vector_search_index"
+VECTOR_SEARCH_FN = "cosine"
+
 
 class MongoDBConnection:
     _instance = None
