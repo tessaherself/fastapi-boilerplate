@@ -7,6 +7,7 @@ services:
     ports:
       - "${PORT}:${PORT}"
     environment:
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
       - SELF_URL=${SELF_URL}
       - MONGO_CONNECTION_STRING=${MONGO_CONNECTION_STRING}
       - MONGO_DB_NAME=${MONGO_DB_NAME}
