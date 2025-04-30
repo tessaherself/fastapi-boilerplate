@@ -35,7 +35,7 @@ def search_site(
 
     site_obj = site_repo.get_by_field("url", url)
     if not site_obj:
-        return HTTPException(status_code=404, detail="Site not found in our database.")
+        raise HTTPException(status_code=404, detail="Site not found in our database.")
 
     # Validate API key
     try:
