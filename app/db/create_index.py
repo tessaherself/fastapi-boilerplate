@@ -2,6 +2,7 @@ from pymongo.collection import Collection
 from pymongo.operations import SearchIndexModel
 from pymongo.errors import OperationFailure, ServerSelectionTimeoutError
 from app.utils.logging_utils import CustomLogger
+from app.core.settings import settings
 
 # Configure logging
 logger = CustomLogger(__name__)
@@ -23,8 +24,6 @@ def create_vector_search_index_if_not_exists(collection: Collection,
     """
     try:
         # the normal indexes are always create if not exists
-        collection.create_index([("knowledgeDomain", 1), ("type", 1)], unique=False)
-        collection.create_index([("fileId", 1)], unique=False)
         if check_vector_search_index_exists(collection, index_name=index_name):
             logger.info(f"Verified for collection '{collection.name}' that search index '{index_name}' exists")
             return True
@@ -37,7 +36,6 @@ def create_vector_search_index_if_not_exists(collection: Collection,
 
 def create_vector_search_index(collection: Collection,
                                index_name: str,
-                               embedding_dimensions: int = 1536,
                                similarity: str = "cosine") -> bool:
     """
     Creates a vector search index with error handling.
@@ -56,18 +54,10 @@ def create_vector_search_index(collection: Collection,
                 "fields": [
                     {
                         "type": "vector",
-                        "path": "embedding",
-                        "numDimensions": embedding_dimensions,
+                        "path": "vector",
+                        "numDimensions": settings.EMBEDDING_DIMENSIONS,
                         "similarity": similarity
                     },
-                    {
-                        "type": "filter",
-                        "path": "knowledgeDomain",
-                    },
-                    {
-                        "type": "filter",
-                        "path": "type",
-                    }
                 ]
             },
             name=index_name,
