@@ -42,7 +42,7 @@ class Settings(BaseSettings):
     ZITADEL_CLIENT_ID: str
 
     """Admin role name in Zitadel"""
-    ADMIN_ROLE: str = "admin"
+    ADMIN_ROLE: str = "global_admin"
 
     """Whether to verify JWT signature (should be True in production)"""
     VERIFY_JWT_SIGNATURE: bool = True
@@ -71,9 +71,7 @@ class Settings(BaseSettings):
     MONGO_DB_NAME: str
 
     """If you want to use the MongoDB vector search feature"""
-    VECTOR_STORE_COLLECTION: str | None = None
-    ATLAS_VECTOR_SEARCH_INDEX_NAME: str | None = None
-    ATLAS_VECTOR_SEARCH_SCORE_FN: str | None = None
+    EMBEDDING_DIMENSIONS: int = 1536
 
     # LLM (Language Model) Settings
     """AWS region for the Bedrock model."""

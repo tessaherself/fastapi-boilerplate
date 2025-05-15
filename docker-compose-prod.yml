@@ -5,7 +5,7 @@ services:
     container_name: app
     restart: always
     ports:
-      - - "${PORT}:${PORT}"
+      - "${PORT}:${PORT}"
     environment:
       - SELF_URL=${SELF_URL}
       - MONGO_CONNECTION_STRING=${MONGO_CONNECTION_STRING}
