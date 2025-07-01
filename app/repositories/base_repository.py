@@ -94,6 +94,33 @@ class BaseRepository(Generic[T]):
         return model
 
     @handle_mongo_errors
+    def upsert(self, upsert_model: T, identifier_fields: str | List[str] = "id") -> T:
+        # get id of existing model if not found, create a new one
+        logger.info(f"Upserting {self.model_class.__name__} document")
+
+        if isinstance(identifier_fields, str):
+            identifier_fields = [identifier_fields]
+
+        match_model = upsert_model.model_copy()
+        # for attribute not in identifier_fields set to none
+        for field in self.model_class.model_fields:
+            if field not in identifier_fields:
+                match_model.__setattr__(field, None)
+        filter_dict = match_model.model_dump(by_alias=True, exclude_unset=True, exclude_none=True)
+        if filter_dict:
+            existing_model = self.collection.find_one(filter_dict)
+            if existing_model:
+                logger.info(f"Found existing document with ID: {existing_model.get('_id')}")
+                return self.update(existing_model.get("_id"),
+                                   upsert_model.model_dump(by_alias=True,
+                                                           exclude_unset=True,
+                                                           exclude_none=True)
+                                   )
+
+        logger.info("No existing document found, creating a new one")
+        return self.create(upsert_model)
+
+    @handle_mongo_errors
     def get_by_id(self, id: ObjectId) -> Optional[T]:
         """Get a document by ID"""
         logger.debug(f"Fetching document by ID: {id}")
@@ -137,6 +164,7 @@ class BaseRepository(Generic[T]):
         else:
             object_id = id
 
+        update_dict.pop("_id", None)
         update_dict["updatedAt"] = datetime.now(timezone.utc)
         result = self.collection.update_one({"_id": object_id}, {"$set": update_dict})
 
@@ -204,7 +232,7 @@ class BaseRepository(Generic[T]):
 
     @handle_mongo_errors
     def list(
-        self, filter_dict: dict = None, skip: int = 0, limit: int = 50, sort_field: str = None, sort_order: int = 1
+        self, filter_dict: dict = None, skip: int = 0, limit: int = None, sort_field: str = None, sort_order: int = 1
     ) -> Tuple[List[T], int]:
         """List documents with pagination"""
         logger.info("Listing documents")
@@ -219,7 +247,9 @@ class BaseRepository(Generic[T]):
         cursor = self.collection.find(query)
         if sort_field:
             cursor = cursor.sort(sort_field, sort_order)
-        cursor = cursor.skip(skip).limit(limit)
+        cursor = cursor.skip(skip)
+        if limit:
+            cursor = cursor.limit(limit)
 
         # Get results and convert to models
         documents = [self.model_class(**doc) for doc in cursor]
@@ -282,3 +312,44 @@ class BaseRepository(Generic[T]):
         result = self.collection.bulk_write(operations)
         logger.debug(f"Successfully updated {result.modified_count} documents")
         return result.modified_count
+
+    def remove_duplicates(self, field: str | List[str]) -> int:
+        """
+            Remove duplicate documents based on one or more fields.
+            Accepts a string or a list of strings as the field(s) to check for duplicates.
+        """
+        if isinstance(field, str):
+            logger.info(f"Removing duplicates based on field: {field}")
+            group_id = f"${field}"
+        elif isinstance(field, list):
+            logger.info(f"Removing duplicates based on fields: {field}")
+            group_id = {f: f"${f}" for f in field}
+        else:
+            raise TypeError("field must be a str or list of str")
+
+        pipeline = [
+            {
+                "$group": {
+                    "_id": group_id,
+                    "ids": {"$push": "$_id"},
+                    "count": {"$sum": 1},
+                }
+            },
+            {
+                "$match": {
+                    "count": {"$gt": 1}
+                }
+            }
+        ]
+
+        duplicates = list(self.collection.aggregate(pipeline))
+        total_removed = 0
+
+        for duplicate in duplicates:
+            ids_to_remove = duplicate["ids"][1:]
+            result = self.collection.delete_many({"_id": {"$in": ids_to_remove}})
+            total_removed += result.deleted_count
+            logger.debug(f"Removed {result.deleted_count} duplicates for key: {duplicate['_id']}")
+
+        logger.info(f"Total duplicates removed: {total_removed}")
+        return total_removed
