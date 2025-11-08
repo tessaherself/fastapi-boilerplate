@@ -5,7 +5,7 @@ from rich.text import Text
 from rich.table import Table
 from rich import box
 
-from app.core.settings import settings
+from app.config.settings_file import settings
 from app.core.route_register import BASE_PACKAGE
 
 console = Console()
@@ -54,12 +54,13 @@ def create_startup_message() -> None:
         title=title,
         subtitle="[bright_yellow]Press Ctrl+C to shut down[/bright_yellow]",
         border_style="bright_blue",
-        padding=(1, 2)
+        padding=(1, 2),
     )
 
     # Print everything with some spacing
     console.print("\n")
     console.print(panel)
     console.print("\n")
+
 
 # Rest of the FastAPI application code remains the same...

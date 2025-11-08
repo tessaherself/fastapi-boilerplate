@@ -1,4 +1,3 @@
-# app/api/v1/me.py
 from fastapi import APIRouter, Depends
 from app.core.auth import UserInfo, get_current_user
 

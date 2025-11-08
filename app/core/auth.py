@@ -3,8 +3,8 @@ from typing import Optional
 from fastapi import HTTPException, Depends
 from pydantic import BaseModel, Field
 from fastapi.security import OAuth2AuthorizationCodeBearer
-from app.core.settings import settings
-from app.utils.logging_utils import CustomLogger
+from app.config.settings_file import settings
+from app.config import CustomLogger
 from datetime import datetime
 
 
@@ -15,14 +15,13 @@ oauth2_scheme = OAuth2AuthorizationCodeBearer(
     authorizationUrl=f"{settings.ZITADEL_DOMAIN}/oauth/v2/authorize",
     tokenUrl=f"{settings.ZITADEL_DOMAIN}/oauth/v2/token",
     refreshUrl=f"{settings.ZITADEL_DOMAIN}/oauth/v2/token",
-    scopes={
-        "openid": "OpenID Connect"
-    }
+    scopes={"openid": "OpenID Connect"},
 )
 
 
 class UserInfo(BaseModel):
     """User information model from Zitadel claims"""
+
     sub: str = Field(..., description="Subject identifier - user id")
     email: str = Field(..., description="User email")
     email_verified: bool = Field(..., description="Email verification status")
@@ -46,22 +45,17 @@ async def get_current_user(token: str = Depends(oauth2_scheme)) -> UserInfo:
 
     # User Info endpoint
     userinfo_url = f"{settings.ZITADEL_DOMAIN}/oidc/v1/userinfo"
-    headers = {
-        "Authorization": f"Bearer {token}"
-    }
+    headers = {"Authorization": f"Bearer {token}"}
 
     async with httpx.AsyncClient() as client:
         try:
             response = await client.get(userinfo_url, headers=headers)
             if not response.is_success:
                 try:
-                    raise HTTPException(
-                        status_code=response.status_code, detail=response.json())
+                    raise HTTPException(status_code=response.status_code, detail=response.json())
                 except Exception:
-                    raise HTTPException(
-                        status_code=response.status_code, detail=response.text)
+                    raise HTTPException(status_code=response.status_code, detail=response.text)
 
         except httpx.HTTPStatusError as e:
-            raise HTTPException(
-                status_code=e.response.status_code, detail="Unauthorized")
+            raise HTTPException(status_code=e.response.status_code, detail="Unauthorized")
         return UserInfo(**response.json())

@@ -1,5 +1,0 @@
-- fork this repo
-- create main branch 
-- clone this repo
-- setup mongodb project
-- setup sentry project

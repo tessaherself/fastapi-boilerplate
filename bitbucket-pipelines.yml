@@ -1,8 +1,8 @@
-image: python:3.11  # Use Python 3.11 as the base image
+image: python:3.13  # Use Python 3.13 as the base image
 
 options:
   docker: true  # Enable Docker support
-  size: 2x
+  # size: 2x
 
 definitions:
   services:
@@ -13,11 +13,16 @@ pipelines:
   branches:
     default:
       - step:
-          name: Lint code
+          name: Lint and Test
           script:
-            # Enforce style consistency across Python projects https://flake8.pycqa.org
-            - pip install flake8
-            - flake8 . --extend-exclude=.git,__pycache__,.venv,dist,build --show-source --statistics --max-line-length 120
+            # Install uv
+            - curl -LsSf https://astral.sh/uv/install.sh | sh
+            - source $HOME/.cargo/env
+            # Sync dependencies and run linting
+            - uv sync --extra dev
+            - uv run flake8 app --max-line-length 120
+            # Run tests with coverage
+            - uv run pytest --cov=app --cov-report=term --cov-fail-under=20
     master: # TODO: set to main, for boiler plate this should not run
       - parallel:
         - step:
@@ -33,13 +38,13 @@ pipelines:
 
               - pip install docker
               - docker --version  # Print Docker version for debugging
-              
+
               - curl -L "https://github.com/docker/compose/releases/latest/download/docker-compose-$(uname -s)-$(uname -m)" -o /usr/local/bin/docker-compose
               - chmod +x /usr/local/bin/docker-compose
               - ln -s /usr/local/bin/docker-compose /usr/bin/docker-compose  # Ensure it's in PATH
 
               - docker-compose version  # Print Docker Compose version for debugging
-              
+
               # Log in to AWS ECR
               - apt-get update && apt-get install -y awscli  # Ensure AWS CLI is available
               - echo "Authenticating with AWS ECR..."
@@ -49,7 +54,7 @@ pipelines:
 
               # Build the Docker image
               - echo "Building Docker image..."
-              - docker-compose build app
+              - docker-compose -f "docker-compose-pipeline.yml" build app
 
               # Available images
               - docker images
@@ -62,9 +67,13 @@ pipelines:
               - echo "Pushing Docker image to AWS ECR..."
               - docker push $AWS_ECR_REPO_URL/$IMAGE_NAME:latest
         - step:
-            name: Lint code
+            name: Lint and Test
             script:
-              # Enforce style consistency across Python projects https://flake8.pycqa.org
-              - pip install flake8
-              - flake8 . --extend-exclude=.git,__pycache__,.venv,dist,build --show-source --statistics --max-line-length 120
-      
+              # Install uv
+              - curl -LsSf https://astral.sh/uv/install.sh | sh
+              - source $HOME/.cargo/env
+              # Sync dependencies and run linting
+              - uv sync --extra dev
+              - uv run flake8 app --max-line-length 120
+              # Run tests with coverage
+              - uv run pytest --cov=app --cov-report=term --cov-fail-under=20

@@ -17,3 +17,6 @@ pyvenv.cfg
 
 # Dev Outputs
 output.txt
+
+# Coverage
+.coverage

@@ -1,0 +1,94 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "fastapi-boilerplate"
+version = "0.1.0"
+description = "A FastAPI boilerplate project"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = [
+    "black>=25.9.0",
+    "fastapi==0.115.3",
+    "gunicorn>=23.0.0",
+    "httpx==0.27.0",
+    "psutil==6.1.0",
+    "pydantic",
+    "pydantic-settings==2.7.1",
+    "pymongo==4.10.1",
+    "python-jose==3.4.0",
+    "rich==13.9.3",
+    "sentry-sdk==2.17.0",
+    "uvicorn==0.34.2",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pre-commit",
+    "pytest",
+    "pytest-cov",
+    "flake8",
+    "pydeps",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = "test_*.py"
+python_classes = "Test*"
+python_functions = "test_*"
+addopts = [
+    "--strict-markers",
+    "--strict-config",
+    "--disable-warnings",
+]
+
+[tool.coverage.run]
+source = ["app"]
+omit = [
+    "*/tests/*",
+    "*/venv/*",
+    "*/.venv/*",
+]
+
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: no cover",
+    "def __repr__",
+    "if self.debug:",
+    "if settings.DEBUG",
+    "raise AssertionError",
+    "raise NotImplementedError",
+    "if 0:",
+    "if __name__ == .__main__.:",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["app"]
+
+[tool.black]
+line-length = 120
+
+[tool.flake8]
+max-line-length = 120
+extend-exclude = [".git", "__pycache__", ".venv", "dist", "build"]
+
+[tool.pydeps]
+max_bacon = 2
+no_show = false
+verbose = 0
+cluster = true
+max_module_depth = 2
+keep_target_cluster = true
+rmprefix = "app."
+pylib = false
+only = "app"
+output = "deps.svg"
+exclude = [
+    "os",
+    "re",
+    "sys",
+    "collections",
+    "__future__",
+    "__main__"
+]

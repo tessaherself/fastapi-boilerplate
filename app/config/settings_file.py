@@ -1,4 +1,3 @@
-# app/core/settings.py
 from pydantic_settings import BaseSettings
 from pydantic import field_validator
 from typing import Optional, Dict, Any
@@ -7,6 +6,7 @@ from enum import Enum
 
 class EnvironmentType(str, Enum):
     """Valid environment types for the application."""
+
     LOCAL = "local"
     DEVELOPMENT = "development"
     STAGING = "staging"
@@ -101,6 +101,7 @@ class Settings(BaseSettings):
 
     class Config:
         """Pydantic model configuration."""
+
         env_file = ".env"
         extra = "ignore"
         use_enum_values = True
@@ -110,11 +111,7 @@ class Settings(BaseSettings):
         Get a dictionary of all required settings and their current values.
         Useful for validation and documentation.
         """
-        return {
-            field: getattr(self, field)
-            for field in self.__fields__
-            if self.__fields__[field].required
-        }
+        return {field: getattr(self, field) for field in self.__fields__ if self.__fields__[field].required}
 
     def validate_environment(self) -> None:
         """
@@ -123,11 +120,9 @@ class Settings(BaseSettings):
         """
         if self.CURRENT_ENVIRONMENT == EnvironmentType.PRODUCTION:
             if not self.SENTRY_DSN:
-                raise ValueError(
-                    "Sentry DSN is required in production environment")
+                raise ValueError("Sentry DSN is required in production environment")
             if self.DEBUG:
-                raise ValueError(
-                    "Debug mode should not be enabled in production")
+                raise ValueError("Debug mode should not be enabled in production")
 
     @field_validator("VERIFY_JWT_AUDIENCE", "VERIFY_JWT_SIGNATURE", "DEBUG", mode="before")
     def validate_boolean(cls, value, info):

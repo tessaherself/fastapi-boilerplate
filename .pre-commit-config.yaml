@@ -1,18 +1,54 @@
 repos:
--   repo: https://github.com/pre-commit/pre-commit-hooks
-    rev: v2.3.0
+  # Basic file checks
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
     hooks:
-    - id: check-yaml
-    - id: check-json
-    - id: end-of-file-fixer
-    - id: trailing-whitespace
--   repo: https://github.com/psf/black
-    rev: 22.3.0
+      - id: check-yaml
+      - id: check-json
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+
+  # Code formatting with black
+  - repo: https://github.com/psf/black
+    rev: 25.9.0
     hooks:
-    - id: black
-      args: [--line-length=120]
--   repo: https://github.com/PyCQA/flake8
-    rev: 3.9.2
+      - id: black
+
+  # Flake8 linting with uv
+  - repo: local
     hooks:
-    - id: flake8
-      args: [--max-line-length=120, --extend-exclude=.git,__pycache__,.venv,dist,build]
+      - id: flake8
+        name: flake8 linting
+        entry: bash -c 'uv run flake8 app --max-line-length=120'
+        language: system
+        always_run: true
+
+  # Pytest with coverage reporting using uv
+  - repo: local
+    hooks:
+      - id: pytest-coverage
+        name: pytest with coverage
+        entry: bash -c 'uv run pytest --cov=app --cov-report=term --cov-fail-under=20 -p no:warnings'
+        language: system
+        pass_filenames: false
+        always_run: true
+
+  # Pydeps dependency analysis using uv
+  - repo: local
+    hooks:
+      - id: pydeps
+        name: pydeps dependency check
+        entry: bash -c 'uv run pydeps app --no-show && git add deps.svg'
+        language: system
+        pass_filenames: false
+        always_run: true
+
+  # UV lock file sync check
+  - repo: local
+    hooks:
+      - id: uv-sync
+        name: UV dependency sync check
+        entry: bash -c 'uv sync --check --extra dev'
+        language: system
+        pass_filenames: false
+        always_run: true

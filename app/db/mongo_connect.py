@@ -1,9 +1,11 @@
 from threading import Lock
 from pymongo import MongoClient
 from pymongo.errors import ConnectionFailure, OperationFailure
-from app.core.settings import settings
-from app.utils.logging_utils import CustomLogger as CustomLogger
 from urllib.parse import urlparse
+
+from app.config import settings
+from app.config import CustomLogger
+from app.cache import track_db_operation
 
 logger = CustomLogger(__name__)
 
@@ -25,19 +27,20 @@ class MongoDBConnection:
             self._client = None
             self.connect()
 
+    @track_db_operation("connect")
     def connect(self):
         try:
             connection_string = settings.MONGO_CONNECTION_STRING
 
             # Validate connection string format
-            if not connection_string.startswith(('mongodb://', 'mongodb+srv://')):
+            if not connection_string.startswith(("mongodb://", "mongodb+srv://")):
                 raise ValueError("Invalid MongoDB connection string format")
 
             # Parse connection string to check if auth database is specified
             parsed = urlparse(connection_string)
-            if 'authSource' not in parsed.query and 'admin' not in connection_string:
+            if "authSource" not in parsed.query and "admin" not in connection_string:
                 # Append authSource if not present
-                separator = '&' if '?' in connection_string else '?'
+                separator = "&" if "?" in connection_string else "?"
                 connection_string = f"{connection_string}{separator}authSource=admin"
 
             # Initialize client with proper SSL configuration
@@ -47,14 +50,11 @@ class MongoDBConnection:
                 "retryWrites": True,
             }
 
-            self._client = MongoClient(
-                connection_string,
-                **client_options
-            )
+            self._client = MongoClient(connection_string, **client_options)
 
             # Verify connection and authentication
-            self._client.admin.command('ping')
-            logger.info("Successfully connected to MongoDB")
+            self._client.admin.command("ping")
+            logger.success("Successfully connected to MongoDB")
 
         except ConnectionFailure as e:
             logger.error(f"Failed to connect to MongoDB: {str(e)}")
@@ -63,8 +63,7 @@ class MongoDBConnection:
             logger.error(f"Authentication failed: {str(e)}")
             raise
         except Exception as e:
-            logger.error(
-                f"Unexpected error while connecting to MongoDB: {str(e)}")
+            logger.error(f"Unexpected error while connecting to MongoDB: {str(e)}")
             raise
 
     def get_database(self):

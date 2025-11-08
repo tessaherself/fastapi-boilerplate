@@ -1,19 +1,40 @@
+
 services:
-  # Backend service
   app:
-    build:
-      context: .  # Path to fastapi directory in this simple case just '.'
-      dockerfile: Dockerfile  # Path to backend Dockerfile
-      platforms:
-        - linux/amd64
+    image: ${AWS_ECR_REPO_URL}/${IMAGE_NAME}:${IMAGE_TAG}
     container_name: app
-    working_dir: /app
+    restart: always
     ports:
       - "${PORT}:${PORT}"
     environment:
+      - SELF_URL=${SELF_URL}
+      - MONGO_CONNECTION_STRING=${MONGO_CONNECTION_STRING}
+      - MONGO_DB_NAME=${MONGO_DB_NAME}
+      - CURRENT_ENVIRONMENT=${CURRENT_ENVIRONMENT}
       - PORT=${PORT}
-    restart: always
+      - SENTRY_DSN=${SENTRY_DSN}
+      - ZITADEL_DOMAIN=${ZITADEL_DOMAIN}
+      - ZITADEL_CLIENT_ID=${ZITADEL_CLIENT_ID}
+    depends_on:
+      - redis  # Ensure Redis is up before backend
 
-networks:
-  default:
-    driver: bridge
+  redis:
+    image: ${REDIS_IMAGE_NAME}:latest  # Using official Redis image
+    container_name: redis
+    restart: always
+    ports:
+      - "6379:6379"
+
+  watchtower:
+    image: taufiq14s/watchtower-ecr:latest
+    container_name: watchtower
+    environment:
+      - WATCHTOWER_CLEANUP=true       # Optionally remove old images after updating
+      - WATCHTOWER_POLL_INTERVAL=20   # Set how frequently it checks for updates (in seconds)
+      - AWS_REGION=${AWS_REGION}      # Set AWS region
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}  # Set AWS access key ID
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}  # Set AWS secret access key
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock  # Grant access to Docker socket
+      - ~/.aws:/root/.aws  # Grant access to AWS credentials
+    restart: always

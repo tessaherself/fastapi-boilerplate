@@ -1,4 +1,3 @@
-# app/core/router_registry.py
 from fastapi import APIRouter, FastAPI
 from typing import List, Optional
 import importlib
@@ -7,7 +6,7 @@ import pkgutil
 import inspect
 from pathlib import Path
 import sys
-from app.utils.logging_utils import CustomLogger
+from app.config import CustomLogger
 
 logger = CustomLogger(__name__)
 

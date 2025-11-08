@@ -1,16 +1,16 @@
 from pymongo.collection import Collection
 from pymongo.operations import SearchIndexModel
 from pymongo.errors import OperationFailure, ServerSelectionTimeoutError
-from app.utils.logging_utils import CustomLogger
-from app.core.settings import settings
+from app.config import CustomLogger
+from app.config.settings_file import settings
 
 # Configure logging
 logger = CustomLogger(__name__)
 
 
-def create_vector_search_index_if_not_exists(collection: Collection,
-                                             index_name: str,
-                                             similarity: str = "cosine") -> bool:
+def create_vector_search_index_if_not_exists(
+    collection: Collection, index_name: str, similarity: str = "cosine"
+) -> bool:
     """
     Creates a vector search index if it doesn't already exist.
 
@@ -34,9 +34,7 @@ def create_vector_search_index_if_not_exists(collection: Collection,
         return False
 
 
-def create_vector_search_index(collection: Collection,
-                               index_name: str,
-                               similarity: str = "cosine") -> bool:
+def create_vector_search_index(collection: Collection, index_name: str, similarity: str = "cosine") -> bool:
     """
     Creates a vector search index with error handling.
 
@@ -56,12 +54,12 @@ def create_vector_search_index(collection: Collection,
                         "type": "vector",
                         "path": "vector",
                         "numDimensions": settings.EMBEDDING_DIMENSIONS,
-                        "similarity": similarity
+                        "similarity": similarity,
                     },
                 ]
             },
             name=index_name,
-            type="vectorSearch"
+            type="vectorSearch",
         )
 
         logger.info(f"Creating search index '{index_name}' in collection '{collection.name}'")

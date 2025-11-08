@@ -1,13 +1,12 @@
-# app/main.py
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
-from app.utils.logging_utils import CustomLogger, setup_logging
+from app.config import CustomLogger, setup_logging
 import os
 from typing import AsyncGenerator
 import sentry_sdk
 
-from app.core.settings import settings
+from app.config.settings_file import settings
 from app.core.route_register import RouterRegistry
 from app.core.dev_startup_message import create_startup_message
 
@@ -16,7 +15,7 @@ OAUTH2_SCOPES = {
     "openid": "OpenID Connect",
     "profile": "User profile information",
     "email": "User email address",
-    "offline_access": "Offline access (refresh token)"
+    "offline_access": "Offline access (refresh token)",
 }
 
 # OAuth2 configuration variables
@@ -34,9 +33,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator:
 
     # Startup
     try:
-        logger.info(
-            f"Starting {settings.PROJECT_NAME} in {settings.CURRENT_ENVIRONMENT} environment"
-        )
+        logger.info(f"Starting {settings.PROJECT_NAME} in {settings.CURRENT_ENVIRONMENT} environment")
 
         # Initialize Sentry if configured
         if settings.SENTRY_DSN:
@@ -90,7 +87,7 @@ def create_application() -> FastAPI:
             "clientId": settings.ZITADEL_CLIENT_ID,  # Fixed client ID
             "usePkceWithAuthorizationCodeGrant": True,  # Enforce PKCE
             "scopes": " ".join(OAUTH2_SCOPES.keys()),
-            "useBasicAuthenticationWithAccessCodeGrant": False  # Don't use client secret
+            "useBasicAuthenticationWithAccessCodeGrant": False,  # Don't use client secret
         },
         swagger_ui_parameters={
             "docExpansion": "none",  # Collapse all sections by default

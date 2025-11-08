@@ -5,7 +5,7 @@ from app.core.object_id import ObjectId
 from pymongo.database import Database
 from pymongo.collection import Collection
 from pymongo.errors import PyMongoError
-from app.utils.logging_utils import CustomLogger
+from app.config import CustomLogger
 from app.utils.query_syntax import BaseQuery
 from functools import wraps
 import traceback
@@ -111,11 +111,10 @@ class BaseRepository(Generic[T]):
             existing_model = self.collection.find_one(filter_dict)
             if existing_model:
                 logger.info(f"Found existing document with ID: {existing_model.get('_id')}")
-                return self.update(existing_model.get("_id"),
-                                   upsert_model.model_dump(by_alias=True,
-                                                           exclude_unset=True,
-                                                           exclude_none=True)
-                                   )
+                return self.update(
+                    existing_model.get("_id"),
+                    upsert_model.model_dump(by_alias=True, exclude_unset=True, exclude_none=True),
+                )
 
         logger.info("No existing document found, creating a new one")
         return self.create(upsert_model)
@@ -315,8 +314,8 @@ class BaseRepository(Generic[T]):
 
     def remove_duplicates(self, field: str | List[str]) -> int:
         """
-            Remove duplicate documents based on one or more fields.
-            Accepts a string or a list of strings as the field(s) to check for duplicates.
+        Remove duplicate documents based on one or more fields.
+        Accepts a string or a list of strings as the field(s) to check for duplicates.
         """
         if isinstance(field, str):
             logger.info(f"Removing duplicates based on field: {field}")
@@ -335,11 +334,7 @@ class BaseRepository(Generic[T]):
                     "count": {"$sum": 1},
                 }
             },
-            {
-                "$match": {
-                    "count": {"$gt": 1}
-                }
-            }
+            {"$match": {"count": {"$gt": 1}}},
         ]
 
         duplicates = list(self.collection.aggregate(pipeline))
