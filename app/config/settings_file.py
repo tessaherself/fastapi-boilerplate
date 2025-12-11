@@ -71,12 +71,7 @@ class Settings(BaseSettings):
     MONGO_DB_NAME: str
 
     """If you want to use the MongoDB vector search feature"""
-    EMBEDDING_DIMENSIONS: int = 1536
-
-    # LLM (Language Model) Settings
-    """AWS region for the Bedrock model."""
-    AWS_REGION: str = "eu-central-1"
-    """Name of the AWS Bedrock model to use for embeddings."""
+    EMBEDDING_DIMENSIONS: int = 3072  # For models like OpenAI text-embedding-3-large
 
     # Server Settings
     PORT: Optional[int] = 8000
